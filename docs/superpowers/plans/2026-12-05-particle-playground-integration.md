@@ -6,7 +6,7 @@
 
 **Architecture:** The root coordinator accepts only service commits that their evaluators have checked against the spec. It integrates the two subproject branches, resolves contract issues at the root, and verifies the combined browser page plus the complete Node test suite.
 
-**Tech Stack:** Git, Orca orchestration, Python's static HTTP server, Orca embedded browser, Node's built-in test runner.
+**Tech Stack:** Git, Orca orchestration, a static HTTP server with JavaScript MIME support for `.mjs`, Orca embedded browser, Node's built-in test runner.
 
 **Spec:** [Particle Playground Design](../specs/2026-12-05-particle-playground-design.md)
 
@@ -45,17 +45,17 @@ The user selected Orca defaults for all roles. Use the installed `omp` agent ID 
 - Consumes: the simulation service lead's branch/commit, evaluator verdict, and test output.
 - Produces: an integrated core matching the approved API and passing `node --test experiments/particle-playground/simulation.test.mjs`.
 
-- [ ] **Step 1: Confirm the evaluator's checked revision and acceptance report**
+- [x] **Step 1: Confirm the evaluator's checked revision and acceptance report**
 
 Require the dispatch ID's final report to name the exact revision, acceptance criteria exercised, commands run, and an **Accepted** verdict. If blockers remain, send the finding to the lead for its implementer/evaluator loop; do not integrate an unresolved revision.
 
-- [ ] **Step 2: Integrate the accepted core commit**
+- [x] **Step 2: Integrate the accepted core commit**
 
 Bring in the reported commit using Orca's service-branch integration workflow. Preserve the client-owned files and check `git status --short` before resolving conflicts.
 
 Run `git merge --no-ff` with the exact simulation branch name reported by its accepted service lead.
 
-- [ ] **Step 3: Run the core suite from the integrated revision**
+- [x] **Step 3: Run the core suite from the integrated revision**
 
 Run: `node --test experiments/particle-playground/simulation.test.mjs`
 
@@ -77,17 +77,17 @@ Expected: all simulation tests pass at the integrated revision.
 - Consumes: the integrated simulation API and the canvas-client lead's branch/commit, evaluator verdict, and test output.
 - Produces: an integrated browser page that imports the simulation contract without adapters or undocumented API changes.
 
-- [ ] **Step 1: Confirm the evaluator's checked revision and acceptance report**
+- [x] **Step 1: Confirm the evaluator's checked revision and acceptance report**
 
 Require the client evaluator's **Accepted** verdict and independent checks for click mapping, controls, rendering, the 300-particle capacity, the unavailable-canvas error, and keyboard access. If the client lead had to assume a changed simulation API, resolve the contract with the simulation lead before integration.
 
-- [ ] **Step 2: Integrate the accepted client commit**
+- [x] **Step 2: Integrate the accepted client commit**
 
 Bring in the reported commit with the simulation branch present. Resolve only conflicts that affect integration and preserve the approved contract; ask the owning lead for a code change if the fix crosses its boundary.
 
 Run `git merge --no-ff` with the exact canvas-client branch name reported by its accepted service lead.
 
-- [ ] **Step 3: Run every unit test from the integrated revision**
+- [x] **Step 3: Run every unit test from the integrated revision**
 
 Run: `node --test experiments/particle-playground/simulation.test.mjs experiments/particle-playground/playground.test.mjs experiments/particle-playground/main.test.mjs`
 
@@ -104,13 +104,15 @@ Expected: all simulation and controller tests pass.
 - Consumes: the integrated project files and tests.
 - Produces: exact local run/test commands and end-to-end evidence for the approved user experience.
 
-- [ ] **Step 1: Write exact run and test instructions**
+- [x] **Step 1: Write exact run and test instructions**
 
 Document commands from the repository root:
 
 ```powershell
-python -m http.server 8000 --directory experiments/particle-playground
+npx --yes serve experiments/particle-playground -l 8000
 ```
+
+Use a static server that labels `.mjs` modules as JavaScript. The built in Python server returned `text/plain` for `.mjs` on the verified Windows setup, which browsers reject for module imports.
 
 Open `http://localhost:8000/` in the Orca embedded browser. In a second terminal, run:
 
@@ -118,15 +120,15 @@ Open `http://localhost:8000/` in the Orca embedded browser. In a second terminal
 node --test experiments/particle-playground/simulation.test.mjs experiments/particle-playground/playground.test.mjs experiments/particle-playground/main.test.mjs
 ```
 
-- [ ] **Step 2: Verify the browser experience through Orca**
+- [x] **Step 2: Verify the browser experience through Orca**
 
 Use the version-matched Orca browser guide. Confirm the page loads without console errors; clicking adds a particle at the pointer; particles move and bounce; Pause stops motion and Resume restarts it; Clear empties the scene and updates the count; the canvas scales while preserving its 5:3 ratio; and controls work with keyboard focus. The controller test suite separately verifies capacity feedback at the 300-particle limit.
 
-- [ ] **Step 3: Record evidence and commit the README**
+- [x] **Step 3: Record evidence and commit the README**
 
-Record the tested commit, full test command/result, Orca browser observations, and any unavailable check. Commit the README with:
+Integrated revision before documentation: `1c09a50`. Combined test command: `node --test experiments/particle-playground/simulation.test.mjs experiments/particle-playground/playground.test.mjs experiments/particle-playground/main.test.mjs` (44/44 passed). Both service evaluators accepted their revisions; the canvas evaluator reported 12/12 independent headless Chrome checks. The root Orca browser check loaded without console errors, added particles by canvas click, observed an unchanged pixel centroid during a 600 ms pause and movement after resume, cleared to zero, scaled the canvas at a 640 px viewport to 608 × 364.8 (5:3), and activated Pause and Clear by keyboard. The run command was verified with `.mjs` served as `application/javascript`. Commit the README and this completed plan with:
 
 ```text
-git add experiments/particle-playground/README.md
+git add experiments/particle-playground/README.md docs/superpowers/plans/2026-12-05-particle-playground-integration.md
 git commit -m "docs: add particle playground run instructions"
 ```
