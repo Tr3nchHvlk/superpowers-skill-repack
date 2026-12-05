@@ -28,6 +28,14 @@
 - Create `experiments/particle-playground/simulation.test.mjs` for deterministic unit tests.
 - Do not edit the client files or change the public contract without the root coordinator's agreement.
 
+## Orca service lead instructions
+
+- The root resolved all role choices with the user: use the installed `omp` harness for the service lead, implementation worker, and evaluator, with Orca's configured model. Do not pass `--model` or `--effort`, and do not ask the user for role choices again.
+- Own only `experiments/particle-playground/simulation.mjs` and `experiments/particle-playground/simulation.test.mjs`. Coordinate any public-contract change with the root coordinator before implementation.
+- Start one implementation worker and one evaluator together in this service workspace. Use Orca supervised workers, the `current` workspace, `--environment local`, and the `omp` agent ID for both. The implementer follows the red/green steps below. The evaluator uses `skills/superpowers-adversarial-driven-development/evaluator-prompt.md`, derives independent checks, and has no edit ownership.
+- At each checkpoint, give the evaluator the exact candidate revision and the implementer's red/green evidence. Send findings to the implementer, then have the evaluator verify each fix. Do not report completion until the evaluator accepts the final revision.
+- Report the service branch and final commit, implementer/evaluator dispatch IDs, test commands and results, the evaluator verdict, and any remaining blockers to the root coordinator.
+
 ### Task 1: Create state and admit particles
 
 **Files:**

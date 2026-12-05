@@ -34,6 +34,15 @@
 - Create `experiments/particle-playground/styles.css` for responsive layout and visible focus states.
 - Do not edit the simulation module or alter the public contract without agreement from the root coordinator.
 
+## Orca service lead instructions
+
+- The root resolved all role choices with the user: use the installed `omp` harness for the service lead, implementation worker, and evaluator, with Orca's configured model. Do not pass `--model` or `--effort`, and do not ask the user for role choices again.
+- Own only `experiments/particle-playground/playground.mjs`, `experiments/particle-playground/playground.test.mjs`, `experiments/particle-playground/main.mjs`, `experiments/particle-playground/main.test.mjs`, `experiments/particle-playground/index.html`, and `experiments/particle-playground/styles.css`. Coordinate any public-contract change with the root coordinator before implementation.
+- Start one implementation worker and one evaluator together in this service workspace. Use Orca supervised workers, the `current` workspace, `--environment local`, and the `omp` agent ID for both. The implementer follows the red/green steps below. The evaluator uses `skills/superpowers-adversarial-driven-development/evaluator-prompt.md`, derives independent checks, and has no edit ownership.
+- The simulation module lives in the sibling service worktree until root integration. Keep controller tests independent through the injected simulation API. The root coordinator owns the combined browser check after integrating both services.
+- At each checkpoint, give the evaluator the exact candidate revision and the implementer's red/green evidence. Send findings to the implementer, then have the evaluator verify each fix. Do not report completion until the evaluator accepts the final revision.
+- Report the service branch and final commit, implementer/evaluator dispatch IDs, test commands and results, the evaluator verdict, and any remaining blockers to the root coordinator.
+
 ### Task 1: Map clicks and spawn particles through the contract
 
 **Files:**
