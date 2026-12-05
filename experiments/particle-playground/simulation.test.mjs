@@ -72,3 +72,19 @@ test('ignores invalid time steps and centers particles in undersized bounds', ()
   assert.equal(simulation.particles[0].x, 4);
   assert.equal(simulation.particles[0].vx, 0);
 });
+
+test('leaves state unchanged when either bound is non-positive or non-finite', () => {
+  const invalidBounds = [0, -1, NaN, Infinity, undefined, '100'];
+  for (const invalid of invalidBounds) {
+    for (const bounds of [
+      { width: invalid, height: 100 },
+      { width: 100, height: invalid },
+    ]) {
+      const simulation = createSimulation({ maxParticles: 1 });
+      addParticle(simulation, { ...particle, x: 10, y: 20, vx: 3, vy: 4, radius: 5 });
+      const before = structuredClone(simulation);
+      stepSimulation(simulation, 0.01, bounds);
+      assert.deepEqual(simulation, before);
+    }
+  }
+});

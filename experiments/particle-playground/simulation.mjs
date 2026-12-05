@@ -30,14 +30,12 @@ function advanceAxis(particle, positionKey, velocityKey, extent, deltaSeconds) {
 
 export function stepSimulation(simulation, deltaSeconds, { width, height }) {
   if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
+  if (!Number.isFinite(width) || width <= 0) return;
+  if (!Number.isFinite(height) || height <= 0) return;
   const delta = Math.min(deltaSeconds, MAX_STEP_SECONDS);
   for (const particle of simulation.particles) {
-    if (Number.isFinite(width) && width > 0) {
-      advanceAxis(particle, 'x', 'vx', width, delta);
-    }
-    if (Number.isFinite(height) && height > 0) {
-      advanceAxis(particle, 'y', 'vy', height, delta);
-    }
+    advanceAxis(particle, 'x', 'vx', width, delta);
+    advanceAxis(particle, 'y', 'vy', height, delta);
   }
 }
 
