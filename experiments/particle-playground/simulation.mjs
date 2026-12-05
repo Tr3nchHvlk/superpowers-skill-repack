@@ -47,3 +47,7 @@ export function addParticle(simulation, particle) {
   simulation.particles.push({ ...particle });
   return true;
 }
+
+export function clearSimulation(simulation) {
+  simulation.particles.length = 0;
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addParticle, createSimulation, stepSimulation } from './simulation.mjs';
+import { addParticle, clearSimulation, createSimulation, stepSimulation } from './simulation.mjs';
 
 const particle = { x: 10, y: 20, vx: 3, vy: -2, radius: 4, color: '#ffffff' };
 
@@ -87,4 +87,13 @@ test('leaves state unchanged when either bound is non-positive or non-finite', (
       assert.deepEqual(simulation, before);
     }
   }
+});
+
+test('clears particles without replacing the array', () => {
+  const simulation = createSimulation({ maxParticles: 2 });
+  addParticle(simulation, particle);
+  const particles = simulation.particles;
+  clearSimulation(simulation);
+  assert.equal(simulation.particles, particles);
+  assert.deepEqual(simulation.particles, []);
 });
