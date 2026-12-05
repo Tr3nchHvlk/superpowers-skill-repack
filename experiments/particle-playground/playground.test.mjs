@@ -371,8 +371,10 @@ test('pause for a long interval resumes without a large step', () => {
 test('paused frames still draw and never step', () => {
   const app = makeHarness();
   app.pauseButton.emit('click');
+  app.state.particles.push({ x: 0, y: 0, vx: 0, vy: 0, radius: 3, color: 'hsl(0 80% 65%)' });
   const clearsBefore = app.clearRects.length;
   app.flushFrame(1000);
+  assert.equal(app.countOutput.textContent, 'Particles: 1');
   app.flushFrame(1016);
   assert.equal(app.calls.steps.length, 0);
   assert.equal(app.clearRects.length, clearsBefore + 2);
@@ -423,10 +425,18 @@ test('clear after the limit resets status, count, state, and redraws synchronous
 test('clear while paused does not step and keeps the loop scheduled', () => {
   const app = makeHarness();
   app.flushFrame(0);
+  app.rejectNextAdd();
+  app.canvas.emit('click', { clientX: 0, clientY: 0 });
+  assert.equal(app.statusOutput.textContent, 'Particle limit reached (300).');
+  const clearRectsBefore = app.clearRects.length;
   app.pauseButton.emit('click');
-  app.flushFrame(16);
-  const stepsBefore = app.calls.steps.length;
   app.clearButton.emit('click');
+  assert.equal(app.statusOutput.textContent, '');
+  assert.equal(app.countOutput.textContent, 'Particles: 0');
+  assert.ok(app.clearRects.length > clearRectsBefore);
+  assert.equal(app.frames.size, 1);
+  const stepsBefore = app.calls.steps.length;
+  app.flushFrame(16);
   assert.equal(app.calls.steps.length, stepsBefore);
   assert.equal(app.countOutput.textContent, 'Particles: 0');
   assert.equal(app.frames.size, 1);
@@ -487,9 +497,19 @@ test('frames do not apply physics in the client', () => {
 test('passes raw elapsed seconds to stepSimulation without pre-capping', () => {
   const app = makeHarness();
   app.flushFrame(0);
-  app.flushFrame(100);
+  app.flushFrame(1000);
   assert.equal(app.calls.steps.length, 1);
-  assert.equal(app.calls.steps[0].seconds, 0.1);
+  assert.equal(app.calls.steps[0].seconds, 1);
+});
+
+test('click and clear do not reset the frame clock', () => {
+  const app = makeHarness();
+  app.flushFrame(0);
+  app.canvas.emit('click', { clientX: 200, clientY: 150 });
+  app.clearButton.emit('click');
+  app.flushFrame(16);
+  assert.equal(app.calls.steps.length, 1);
+  assert.equal(app.calls.steps[0].seconds, 0.016);
 });
 
 test('draw only writes the count when it changes', () => {
