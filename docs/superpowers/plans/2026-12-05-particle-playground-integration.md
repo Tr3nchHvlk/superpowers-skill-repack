@@ -31,7 +31,7 @@
 
 ## Orca dispatch
 
-The user selected Orca defaults for all roles. Use the installed `omp` agent ID for both service leads, their implementation workers, and their evaluators; leave model and effort unset so Orca applies configured defaults. Start the simulation and canvas-client leads together from the root workspace with `orca orchestration worker-start --environment local --worktree new-child`, names `simulation` and `canvas-client`, and their respective plan files as `--spec-file`. Each lead owns its scoped plan, starts an implementer/evaluator pair in its child workspace using the same resolved role choices, and returns its accepted branch/commit and evidence. Record both dispatch IDs and follow each receipt's `next` action.
+The user selected Orca defaults for all roles. Use the installed `omp` agent ID for both service leads, their implementation workers, and their evaluators; leave model and effort unset so Orca applies configured defaults. This caller is in a folder workspace; target the registered nested Git repo with `--repo id:6b77c2ba-fdad-47ef-8f2e-89a1590840ad` on each root `new-child` start. Start the simulation and canvas-client leads together with `orca orchestration worker-start --environment local --worktree new-child`, names `simulation` and `canvas-client`, and their respective plan files as `--spec-file`. Each lead owns its scoped plan, starts an implementer/evaluator pair in its child workspace using `--worktree current` and the same resolved role choices, and returns its accepted branch/commit and evidence. Record both dispatch IDs and follow each receipt's `next` action.
 
 ### Task 1: Accept and integrate the simulation service
 
