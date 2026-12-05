@@ -5,6 +5,42 @@ export function createSimulation({ maxParticles }) {
   return { maxParticles, particles: [] };
 }
 
+const MAX_STEP_SECONDS = 0.05;
+
+function advanceAxis(particle, positionKey, velocityKey, extent, deltaSeconds) {
+  const minimum = particle.radius;
+  const maximum = extent - particle.radius;
+  if (maximum < minimum) {
+    particle[positionKey] = extent / 2;
+    particle[velocityKey] = 0;
+    return;
+  }
+
+  const next = particle[positionKey] + particle[velocityKey] * deltaSeconds;
+  if (next < minimum) {
+    particle[positionKey] = minimum;
+    particle[velocityKey] = Math.abs(particle[velocityKey]);
+  } else if (next > maximum) {
+    particle[positionKey] = maximum;
+    particle[velocityKey] = -Math.abs(particle[velocityKey]);
+  } else {
+    particle[positionKey] = next;
+  }
+}
+
+export function stepSimulation(simulation, deltaSeconds, { width, height }) {
+  if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
+  const delta = Math.min(deltaSeconds, MAX_STEP_SECONDS);
+  for (const particle of simulation.particles) {
+    if (Number.isFinite(width) && width > 0) {
+      advanceAxis(particle, 'x', 'vx', width, delta);
+    }
+    if (Number.isFinite(height) && height > 0) {
+      advanceAxis(particle, 'y', 'vy', height, delta);
+    }
+  }
+}
+
 export function addParticle(simulation, particle) {
   const numeric = ['x', 'y', 'vx', 'vy', 'radius'];
   if (!particle || !numeric.every((key) => Number.isFinite(particle[key]))) return false;

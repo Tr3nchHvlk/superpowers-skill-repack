@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addParticle, createSimulation } from './simulation.mjs';
+import { addParticle, createSimulation, stepSimulation } from './simulation.mjs';
 
 const particle = { x: 10, y: 20, vx: 3, vy: -2, radius: 4, color: '#ffffff' };
 
@@ -26,4 +26,49 @@ test('rejects invalid particles and additions past the limit', () => {
   assert.equal(addParticle(simulation, particle), true);
   assert.equal(addParticle(simulation, particle), false);
   assert.equal(simulation.particles.length, 1);
+});
+
+test('moves by velocity and elapsed time', () => {
+  const simulation = createSimulation({ maxParticles: 1 });
+  addParticle(simulation, { ...particle, x: 10, y: 20, vx: 20, vy: -8 });
+  stepSimulation(simulation, 0.025, { width: 100, height: 100 });
+  assert.equal(simulation.particles[0].x, 10.5);
+  assert.equal(simulation.particles[0].y, 19.8);
+});
+
+test('reverses velocity at all four edges', () => {
+  const cases = [
+    [{ x: 6, y: 50, vx: -40, vy: 0 }, { x: 5, vx: 40 }],
+    [{ x: 94, y: 50, vx: 40, vy: 0 }, { x: 95, vx: -40 }],
+    [{ x: 50, y: 6, vx: 0, vy: -40 }, { y: 5, vy: 40 }],
+    [{ x: 50, y: 94, vx: 0, vy: 40 }, { y: 95, vy: -40 }],
+  ];
+  for (const [input, expected] of cases) {
+    const simulation = createSimulation({ maxParticles: 1 });
+    addParticle(simulation, { ...particle, ...input, radius: 5 });
+    stepSimulation(simulation, 0.05, { width: 100, height: 100 });
+    for (const [key, value] of Object.entries(expected)) {
+      assert.equal(simulation.particles[0][key], value);
+    }
+  }
+});
+
+test('caps a long frame to 50 ms', () => {
+  const simulation = createSimulation({ maxParticles: 1 });
+  addParticle(simulation, { ...particle, x: 10, vx: 20 });
+  stepSimulation(simulation, 1, { width: 100, height: 100 });
+  assert.equal(simulation.particles[0].x, 11);
+});
+
+test('ignores invalid time steps and centers particles in undersized bounds', () => {
+  const simulation = createSimulation({ maxParticles: 1 });
+  addParticle(simulation, { ...particle, x: 10, y: 20, vx: 3, vy: 4, radius: 5 });
+  for (const delta of [0, -1, NaN, Infinity]) {
+    const before = structuredClone(simulation);
+    stepSimulation(simulation, delta, { width: 100, height: 100 });
+    assert.deepEqual(simulation, before);
+  }
+  stepSimulation(simulation, 0.01, { width: 8, height: 100 });
+  assert.equal(simulation.particles[0].x, 4);
+  assert.equal(simulation.particles[0].vx, 0);
 });
