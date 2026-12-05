@@ -108,6 +108,7 @@ test('reports the 300-particle limit without changing the count', () => {
   for (let index = 0; index < 301; index += 1) {
     app.canvas.emit('click', { clientX: 500, clientY: 300 });
   }
+  assert.equal(app.calls.add.length, 301);
   assert.equal(app.state.particles.length, 300);
   assert.equal(app.countOutput.textContent, 'Particles: 300');
   assert.equal(app.statusOutput.textContent, 'Particle limit reached (300).');
