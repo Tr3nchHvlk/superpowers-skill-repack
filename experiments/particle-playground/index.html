@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Particle Playground</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main>
+    <h1>Particle Playground</h1>
+    <p>Click anywhere on the canvas to add a particle.</p>
+    <section id="controls" aria-label="Particle controls">
+      <div class="buttons">
+        <button id="pause-button" type="button" aria-pressed="false">Pause</button>
+        <button id="clear-button" type="button">Clear</button>
+      </div>
+      <p id="particle-count" aria-live="polite">Particles: 0</p>
+      <p id="status-message" role="status" aria-live="polite"></p>
+      <canvas id="playfield" class="playfield" width="1000" height="600"
+              aria-label="Particle playground. Click to add particles."></canvas>
+    </section>
+    <p id="canvas-error" role="alert" hidden></p>
+  </main>
+  <script type="module" src="./main.mjs"></script>
+</body>
+</html>
