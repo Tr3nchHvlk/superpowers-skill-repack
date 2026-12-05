@@ -9,6 +9,8 @@ description: Use when implementing any feature or bugfix, before writing impleme
 
 Write the test first. Watch it fail. Write minimal code to pass.
 
+If you are the root starting a development task directly and the user has not yet chosen an execution method, offer ordinary TDD or [adversarial-driven development](../superpowers-adversarial-driven-development/SKILL.md) when independent agents are available. The latter pairs each implementer with a dedicated evaluator and costs more tokens. Once the user chooses, carry that choice through the task. An implementer already dispatched by a coordinator proceeds directly to red–green–refactor.
+
 **Core principle:** If you didn't watch the test fail, you don't know if it tests the right thing.
 
 **Violating the letter of the rules is violating the spirit of the rules.**

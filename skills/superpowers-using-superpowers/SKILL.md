@@ -4,7 +4,7 @@ description: Use when the user asks how Superpowers skills work, wants help choo
 ---
 
 <SUBAGENT-STOP>
-If you were dispatched as a subagent to execute a specific task, ignore this skill.
+If you were dispatched to execute a specific task, skip this orientation. An Orca service lead assigned to coordinate workers should use the [Orca guide](references/orca-tools.md) for that part of its assignment.
 </SUBAGENT-STOP>
 
 <IMPORTANT>
@@ -36,6 +36,12 @@ This ordering applies when a Superpowers workflow is relevant; it is not a prefl
 
 ## Platform Adaptation
 
+For native dispatch, use the harness's default subagent mechanism in a linear workflow. The parent assigns a task directly to a subagent, receives its result, and coordinates any follow-up.
+
+Only Orca-managed dispatch has a workspace layout choice. The one-dimensional layout shares a workspace. The two-dimensional layout gives each subproject a workspace and a lead. For placement and per-role harness and model selection, read the [Orca guide](references/orca-tools.md).
+
+Across all tools, the user can select [adversarial-driven development](../superpowers-adversarial-driven-development/SKILL.md) to pair each implementer with an independent evaluator throughout development and fixes. Use the dispatch mechanism already selected for the project.
+
 If your harness appears here, read its reference file for special instructions:
 
 - Codex: `references/codex-tools.md`
@@ -43,6 +49,7 @@ If your harness appears here, read its reference file for special instructions:
 - Pi: `references/pi-tools.md`
 - Antigravity: `references/antigravity-tools.md`
 - Hermes Agent: `references/hermes-tools.md`
+- Gemini CLI: `references/gemini-tools.md`
 
 ## User Instructions
 

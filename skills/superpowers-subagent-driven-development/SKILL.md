@@ -58,6 +58,8 @@ digraph when_to_use {
 
 ## The Process
 
+If the user selected [adversarial-driven development](../superpowers-adversarial-driven-development/SKILL.md), use that skill's paired dispatch and acceptance loop from the first task. If an incoming plan has no execution choice yet, offer the [execution handoff](../superpowers-writing-plans/SKILL.md#execution-handoff) before dispatch.
+
 ```dot
 digraph process {
     rankdir=TB;
@@ -182,6 +184,8 @@ Task 1. The review loop remains the net for conflicts that only emerge from
 implementation.
 
 ## Model Selection
+
+For Orca-managed development, use the [Orca guide](../superpowers-using-superpowers/references/orca-tools.md) for every launch, including reviews and fixes. Orca's configured defaults apply unless the user selects an override. The tier rules below and model fields in the prompt templates apply to native subagent dispatch.
 
 Use the least powerful model that can handle each role to conserve cost and increase speed.
 
@@ -451,7 +455,7 @@ printed path in the final review dispatch, so the final reviewer reads
 one file instead of re-deriving the branch diff with git commands. Dispatch
 on the most capable available model (see Model Selection), using
 superpowers:requesting-code-review's
-[code-reviewer.md](../requesting-code-review/code-reviewer.md). Point it at
+[code-reviewer.md](../superpowers-requesting-code-review/code-reviewer.md). Point it at
 the ledger's deferred-minor and parked lines so it can triage which must be
 fixed before merge.
 

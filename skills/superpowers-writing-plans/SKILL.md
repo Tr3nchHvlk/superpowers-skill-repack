@@ -58,7 +58,7 @@ independently testable deliverable.
 ```markdown
 # [Feature Name] Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** Follow the execution method selected at handoff. If the choice is still open, offer subagent-driven development, inline execution, and opt-in adversarial-driven development before starting Task 1. Track steps with checkboxes (`- [ ]`).
 
 **Goal:** [One sentence describing what this builds]
 
@@ -152,20 +152,10 @@ If you find issues, fix them inline. No need to re-review — just fix and move 
 
 ## Execution Handoff
 
-After saving the plan, offer execution choice:
+After saving the plan, give the user its path and offer the available execution methods before starting implementation.
 
-**"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Two execution options:**
+1. **[Subagent-driven development](../superpowers-subagent-driven-development/SKILL.md)** (recommended for independent tasks). A fresh implementer takes each task, with review after implementation.
+2. **[Inline execution](../superpowers-executing-plans/SKILL.md)**. The current agent executes the tasks with verification checkpoints.
+3. **[Adversarial-driven development](../superpowers-adversarial-driven-development/SKILL.md)**. Each implementer follows test-first development. A dedicated evaluator starts alongside it, checks outcomes independently, and verifies each fix. This option uses the most setup time and tokens.
 
-**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration
-
-**2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
-
-**Which approach?"**
-
-**If Subagent-Driven chosen:**
-- **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development
-- Fresh subagent per task + two-stage review
-
-**If Inline Execution chosen:**
-- **REQUIRED SUB-SKILL:** Use superpowers:executing-plans
-- Batch execution with checkpoints for review
+Ask which method the user wants and wait for their selection before dispatching workers or editing production code. If the user already chose a method, carry that choice forward. Record the chosen skill in the saved plan's header so a later implementation session can resume directly. The two delegated options require independent agent dispatch.
