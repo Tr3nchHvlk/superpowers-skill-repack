@@ -11,6 +11,7 @@ export function createPlayground({
   random,
 }) {
   const simulation = simulationApi.createSimulation({ maxParticles: MAX_PARTICLES });
+  countOutput.textContent = 'Particles: 0';
 
   function draw() {
     context.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -22,7 +23,7 @@ export function createPlayground({
     }
   }
 
-  canvas.addEventListener('click', (event) => {
+  function handleCanvasClick(event) {
     const rect = canvas.getBoundingClientRect();
     const x = (event.clientX - rect.left) * LOGICAL_WIDTH / rect.width;
     const y = (event.clientY - rect.top) * LOGICAL_HEIGHT / rect.height;
@@ -41,7 +42,9 @@ export function createPlayground({
     } else {
       statusOutput.textContent = 'Particle limit reached (300).';
     }
-  });
+  }
+
+  canvas.addEventListener('click', handleCanvasClick);
 
   return { simulation, draw };
 }
