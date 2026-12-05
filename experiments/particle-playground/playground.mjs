@@ -5,13 +5,27 @@ const MAX_PARTICLES = 300;
 export function createPlayground({
   canvas,
   context,
+  pauseButton,
+  clearButton,
   countOutput,
   statusOutput,
   simulationApi,
   random,
+  requestFrame,
+  cancelFrame,
 }) {
   const simulation = simulationApi.createSimulation({ maxParticles: MAX_PARTICLES });
+  let paused = false;
+  let disposed = false;
+  let previousTimestamp = null;
+  let frameId = null;
+
   countOutput.textContent = 'Particles: 0';
+
+  function refreshCount() {
+    const text = `Particles: ${simulation.particles.length}`;
+    if (countOutput.textContent !== text) countOutput.textContent = text;
+  }
 
   function draw() {
     context.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -21,6 +35,23 @@ export function createPlayground({
       context.fillStyle = particle.color;
       context.fill();
     }
+    refreshCount();
+  }
+
+  function frame(timestamp) {
+    if (disposed) return;
+    if (!paused) {
+      if (previousTimestamp !== null) {
+        simulationApi.stepSimulation(
+          simulation,
+          (timestamp - previousTimestamp) / 1000,
+          { width: LOGICAL_WIDTH, height: LOGICAL_HEIGHT },
+        );
+      }
+      previousTimestamp = timestamp;
+    }
+    draw();
+    frameId = requestFrame(frame);
   }
 
   function handleCanvasClick(event) {
@@ -44,7 +75,33 @@ export function createPlayground({
     }
   }
 
-  canvas.addEventListener('click', handleCanvasClick);
+  function handlePauseClick() {
+    paused = !paused;
+    previousTimestamp = null;
+    pauseButton.textContent = paused ? 'Resume' : 'Pause';
+    pauseButton.setAttribute('aria-pressed', String(paused));
+  }
 
-  return { simulation, draw };
+  function handleClearClick() {
+    simulationApi.clearSimulation(simulation);
+    countOutput.textContent = 'Particles: 0';
+    statusOutput.textContent = '';
+    draw();
+  }
+
+  canvas.addEventListener('click', handleCanvasClick);
+  pauseButton.addEventListener('click', handlePauseClick);
+  clearButton.addEventListener('click', handleClearClick);
+  frameId = requestFrame(frame);
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    canvas.removeEventListener('click', handleCanvasClick);
+    pauseButton.removeEventListener('click', handlePauseClick);
+    clearButton.removeEventListener('click', handleClearClick);
+    cancelFrame(frameId);
+  }
+
+  return { simulation, dispose };
 }

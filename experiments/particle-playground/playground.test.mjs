@@ -4,8 +4,14 @@ import { createPlayground } from './playground.mjs';
 
 function makeTarget() {
   const listeners = new Map();
+  let textContent = '';
   return {
-    textContent: '',
+    get textContent() { return textContent; },
+    set textContent(value) {
+      textContent = value;
+      this.textContentWrites += 1;
+    },
+    textContentWrites: 0,
     attributes: {},
     addEventListener(type, listener) {
       if (!listeners.has(type)) listeners.set(type, new Set());
@@ -51,7 +57,7 @@ function makeHarness({
     set fillStyle(value) { this.color = value; },
   };
   const state = { maxParticles: 300, particles: [] };
-  const calls = { create: [], add: [], steps: [], clears: 0 };
+  const calls = { create: [], add: [], steps: [], clears: 0, cancel: [] };
   let rejectNext = false;
   const simulationApi = {
     createSimulation(options) {
@@ -78,7 +84,10 @@ function makeHarness({
     frames.set(id, callback);
     return id;
   };
-  const cancelFrame = (id) => frames.delete(id);
+  const cancelFrame = (id) => {
+    calls.cancel.push(id);
+    frames.delete(id);
+  };
   const flushFrame = (timestamp) => {
     const pending = [...frames.values()];
     frames.clear();
@@ -294,4 +303,204 @@ test('re-reads the canvas rect after a resize', () => {
 test('initializes the particle count on setup', () => {
   const app = makeHarness({ countText: 'Particles: 99' });
   assert.equal(app.countOutput.textContent, 'Particles: 0');
+});
+
+test('pause stops updates and resume continues them', () => {
+  const app = makeHarness();
+  app.flushFrame(0);
+  app.pauseButton.emit('click');
+  app.flushFrame(16);
+  assert.equal(app.calls.steps.length, 0);
+  assert.equal(app.pauseButton.textContent, 'Resume');
+  assert.equal(app.pauseButton.attributes['aria-pressed'], 'true');
+  app.pauseButton.emit('click');
+  app.flushFrame(32);
+  app.flushFrame(48);
+  assert.equal(app.calls.steps.length, 1);
+  assert.equal(app.pauseButton.textContent, 'Pause');
+  assert.equal(app.pauseButton.attributes['aria-pressed'], 'false');
+});
+
+test('draws the particle at its logical coordinates', () => {
+  const app = makeHarness();
+  app.canvas.emit('click', { clientX: 200, clientY: 150 });
+  app.flushFrame(0);
+  assert.deepEqual(app.arcs[0].slice(0, 3), [200, 150, 5]);
+});
+
+test('clear empties state, updates the count, and redraws', () => {
+  const app = makeHarness();
+  app.canvas.emit('click', { clientX: 200, clientY: 150 });
+  const clearCallsBefore = app.clearCalls();
+  app.clearButton.emit('click');
+  assert.deepEqual(app.state.particles, []);
+  assert.equal(app.countOutput.textContent, 'Particles: 0');
+  assert.ok(app.clearCalls() > clearCallsBefore);
+});
+
+test('dispose removes listeners and cancels the queued frame', () => {
+  const app = makeHarness();
+  app.playground.dispose();
+  app.canvas.emit('click', { clientX: 200, clientY: 150 });
+  assert.equal(app.calls.add.length, 0);
+  assert.equal(app.frames.size, 0);
+});
+
+test('first frame does not step and later frames step by timestamp delta', () => {
+  const app = makeHarness();
+  app.flushFrame(5000);
+  assert.equal(app.calls.steps.length, 0);
+  app.flushFrame(5016);
+  assert.equal(app.calls.steps.length, 1);
+  assert.equal(app.calls.steps[0].seconds, 0.016);
+  assert.deepEqual(app.calls.steps[0].bounds, { width: 1000, height: 600 });
+});
+
+test('pause for a long interval resumes without a large step', () => {
+  const app = makeHarness();
+  app.flushFrame(0);
+  app.pauseButton.emit('click');
+  app.flushFrame(60000);
+  app.pauseButton.emit('click');
+  app.flushFrame(60016);
+  app.flushFrame(60032);
+  assert.ok(app.calls.steps.every(({ seconds }) => seconds <= 0.016));
+  assert.ok(app.calls.steps.some(({ seconds }) => seconds === 0.016));
+});
+
+test('paused frames still draw and never step', () => {
+  const app = makeHarness();
+  app.pauseButton.emit('click');
+  const clearsBefore = app.clearRects.length;
+  app.flushFrame(1000);
+  app.flushFrame(1016);
+  assert.equal(app.calls.steps.length, 0);
+  assert.equal(app.clearRects.length, clearsBefore + 2);
+});
+
+test('the frame draws the current simulation state', () => {
+  const app = makeHarness();
+  app.canvas.emit('click', { clientX: 200, clientY: 150 });
+  const particle = app.state.particles[0];
+  particle.x = 321;
+  particle.y = 123;
+  particle.radius = 9;
+  particle.color = 'hsl(42 80% 65%)';
+  const arcsBefore = app.arcs.length;
+  const fillsBefore = app.fills.length;
+  app.flushFrame(0);
+  assert.ok(app.arcs.length > arcsBefore);
+  assert.ok(app.fills.length > fillsBefore);
+  assert.deepEqual(app.arcs.at(-1).slice(0, 3), [321, 123, 9]);
+  assert.equal(app.fills.at(-1).color, 'hsl(42 80% 65%)');
+});
+
+test('frames refresh the count from simulation state', () => {
+  const app = makeHarness();
+  app.state.particles.push({ x: 0, y: 0, vx: 0, vy: 0, radius: 3, color: 'hsl(0 80% 65%)' });
+  app.flushFrame(0);
+  assert.equal(app.countOutput.textContent, 'Particles: 1');
+  app.clearButton.emit('click');
+  assert.equal(app.countOutput.textContent, 'Particles: 0');
+});
+
+test('clear after the limit resets status, count, state, and redraws synchronously', () => {
+  const app = makeHarness();
+  for (let index = 0; index < 301; index += 1) {
+    app.canvas.emit('click', { clientX: 500, clientY: 300 });
+  }
+  assert.equal(app.statusOutput.textContent, 'Particle limit reached (300).');
+  assert.equal(app.calls.clears, 0);
+  const clearsBefore = app.clearRects.length;
+  app.clearButton.emit('click');
+  assert.equal(app.statusOutput.textContent, '');
+  assert.equal(app.countOutput.textContent, 'Particles: 0');
+  assert.deepEqual(app.state.particles, []);
+  assert.equal(app.calls.clears, 1);
+  assert.ok(app.clearRects.length > clearsBefore);
+});
+
+test('clear while paused does not step and keeps the loop scheduled', () => {
+  const app = makeHarness();
+  app.flushFrame(0);
+  app.pauseButton.emit('click');
+  app.flushFrame(16);
+  const stepsBefore = app.calls.steps.length;
+  app.clearButton.emit('click');
+  assert.equal(app.calls.steps.length, stepsBefore);
+  assert.equal(app.countOutput.textContent, 'Particles: 0');
+  assert.equal(app.frames.size, 1);
+  app.flushFrame(32);
+  assert.equal(app.calls.steps.length, stepsBefore);
+  assert.equal(app.frames.size, 1);
+});
+
+test('dispose removes all listeners, cancels the frame, and is idempotent', () => {
+  const app = makeHarness();
+  const queuedFrame = [...app.frames.values()][0];
+  const queuedId = [...app.frames.keys()][0];
+  app.playground.dispose();
+  assert.equal(app.frames.size, 0);
+  assert.deepEqual(app.calls.cancel, [queuedId]);
+  app.playground.dispose();
+  assert.deepEqual(app.calls.cancel, [queuedId]);
+
+  app.canvas.emit('click', { clientX: 200, clientY: 150 });
+  assert.equal(app.calls.add.length, 0);
+  app.pauseButton.emit('click');
+  assert.equal(app.pauseButton.textContent, 'Pause');
+  assert.equal(app.pauseButton.attributes['aria-pressed'], undefined);
+  app.clearButton.emit('click');
+  assert.equal(app.calls.clears, 0);
+
+  const stepsBefore = app.calls.steps.length;
+  const clearsBefore = app.clearRects.length;
+  queuedFrame(16);
+  assert.equal(app.calls.steps.length, stepsBefore);
+  assert.equal(app.clearRects.length, clearsBefore);
+  assert.equal(app.frames.size, 0);
+});
+
+test('dispose after one frame cancels the latest frame id', () => {
+  const app = makeHarness();
+  app.flushFrame(0);
+  assert.equal(app.frames.size, 1);
+  const latestId = [...app.frames.keys()][0];
+  app.playground.dispose();
+  assert.equal(app.frames.size, 0);
+  assert.deepEqual(app.calls.cancel, [latestId]);
+});
+
+test('frames do not apply physics in the client', () => {
+  const app = makeHarness();
+  app.canvas.emit('click', { clientX: 200, clientY: 150 });
+  const particle = app.state.particles[0];
+  const snapshot = { x: particle.x, y: particle.y, vx: particle.vx, vy: particle.vy };
+  app.flushFrame(0);
+  app.flushFrame(16);
+  assert.deepEqual(
+    { x: particle.x, y: particle.y, vx: particle.vx, vy: particle.vy },
+    snapshot,
+  );
+});
+
+test('passes raw elapsed seconds to stepSimulation without pre-capping', () => {
+  const app = makeHarness();
+  app.flushFrame(0);
+  app.flushFrame(100);
+  assert.equal(app.calls.steps.length, 1);
+  assert.equal(app.calls.steps[0].seconds, 0.1);
+});
+
+test('draw only writes the count when it changes', () => {
+  const app = makeHarness();
+  const writesAfterSetup = app.countOutput.textContentWrites;
+  app.flushFrame(0);
+  assert.equal(app.countOutput.textContentWrites, writesAfterSetup);
+  app.flushFrame(16);
+  assert.equal(app.countOutput.textContentWrites, writesAfterSetup);
+  app.state.particles.push({ x: 0, y: 0, vx: 0, vy: 0, radius: 3, color: 'hsl(0 80% 65%)' });
+  app.flushFrame(32);
+  assert.equal(app.countOutput.textContent, 'Particles: 1');
+  assert.equal(app.countOutput.textContentWrites, writesAfterSetup + 1);
 });
