@@ -44,19 +44,36 @@ Each start opens a fresh agent on the same files. For concurrent starts, use the
 ## Two dimensions — one workspace and lead per subproject
 
 1. **Root coordinator.** Identify the independent deliverables and agree on the contracts they share. For a backend split into database, search, and auth services, give each lead its service directory, interface contract, dependencies, and service-level acceptance checks. Assign ownership of shared schemas or root configuration explicitly.
-2. **Start the service leads.** From the root workspace, run the command below once per service with its own name and brief. For example, use `db`, `search`, and `auth`. Each start creates a child Git worktree in the same project and launches its lead there. Record the service, worktree, and dispatch ID from each receipt.
+2. **Select the Git checkout before launching.** When the root session is in an Orca Folder workspace, use the existing nested Git checkout that contains the service code. Check its local registration from the Folder workspace:
 
    ```text
-   ORCA orchestration worker-start --environment local --worktree new-child --name <service> --agent <agent-id> --spec-file <service-brief> --json
+   ORCA project setups --environment local --json
    ```
 
-   A same-project Git workspace supplies the repo implicitly. From a multi-repo folder workspace, supply `--repo id:<repoId>` for the intended Git repo. For placement details, load `ORCA skills get orchestration --reference references/placement-and-remote.md`.
-3. **Service lead.** Give each lead explicit authority to coordinate its own workers. For example, a search brief could say:
+   In `result.setups`, match the checkout's absolute path and use the `repoId` from its ready local Git row (`kind: git`, `hostId: local`, `setupState: ready`). The parent Folder has its own row and ID. If the checkout is missing from a successful listing, confirm its Git root and register that existing directory:
+
+   ```text
+   git -C "<nested-checkout-path>" rev-parse --show-toplevel
+   ORCA repo add --environment local --path "<absolute-git-root>" --kind git --json
+   ORCA project setups --environment local --json
+   ```
+
+   Use the Git root printed by the first command for `--path`. If there is no existing checkout for the work, ask which Git repository to use. Never run `git init` in the user's Folder to satisfy this prerequisite.
+3. **Start one lead per service.** From the root **Folder workspace**, pass the exact Git repo ID on every `new-child` start. Give each service its own name and brief. For parallel starts, use the orchestration guide's `references/parallel-start.md` recipe and keep every receipt.
+
+   ```text
+   ORCA orchestration worker-start --environment local --worktree new-child --repo id:<repoId> --name <service> --agent <agent-id> --spec-file <service-brief> --json
+   ```
+
+   Each child is a Git worktree owned by the selected repository and attached to the calling Folder workspace. For example, with the root in the `superpowers-skill` Folder's `master` workspace and the code in `superpowers-skill-repack`, leads named `simulation` and `canvas-client` get separate checkouts of `superpowers-skill-repack`. Orca lists attached worktrees on the Folder workspace. This command creates no sibling Folder workspaces alongside `master`.
+
+   If the root session is already **in the intended Git project's workspace**, use the same `new-child` command with `--repo` omitted. Record each service, worktree, and dispatch ID from its receipt. For other placements, load `ORCA skills get orchestration --reference references/placement-and-remote.md`.
+4. **Service lead.** Give each lead explicit authority to coordinate its own workers. For example, a search brief could say:
 
    > Own the search service through planning, implementation, review, fixes, and service tests. You may start Orca workers in your search workspace using the one-dimensional workflow. Keep edits within the search service. Ask the root coordinator about changes to the shared API. Return the branch and commit, contract changes, test results, and any blockers.
 
    The lead runs the shared-workspace command **from its service workspace**, where `current` resolves to that checkout. It coordinates its workers' reports and verifies the service before reporting upstream through its original dispatch. The root remains responsible for cross-service dependencies.
-4. **Root integration.** Collect each lead's branch and commit, integrate the service changes within the user's authorized scope, and check the contracts together. For example, exercise an authenticated search against the database. Report service results, integration evidence, and any unresolved dependencies.
+5. **Root integration.** Collect each lead's branch and commit, integrate the service changes within the user's authorized scope, and check the contracts together. For example, exercise an authenticated search against the database. Report service results, integration evidence, and any unresolved dependencies.
 
 ## Adversarial mode — paired workers in either layout
 
